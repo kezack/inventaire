@@ -1,6 +1,6 @@
 // Hors ligne : le réseau d'abord, et la dernière version enregistrée si le réseau manque ou tarde.
 // Le préfixe « inventaire- » évite de toucher au cache des autres sites de la même adresse (Catalogue, Recettes).
-const CACHE = "inventaire-4";
+const CACHE = "inventaire-5";
 const PHOTOS = "inventaire-photos";
 const FICHIERS = ["./", "style.css", "app.js", "dessins.js", "scan/lecteur.js", "scan/zxing_reader.wasm", "manifest.webmanifest", "icons/apple-touch-icon.png", "icons/icon-192.png",
   "fonts/fonts.css", "fonts/cairo-latin.woff2", "fonts/baloo-latin.woff2"];

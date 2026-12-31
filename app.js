@@ -1,12 +1,14 @@
 {
 const $=i=>document.getElementById(i),CLE='inventaire-maison-v1',CLEC='inventaire-maison-categories',JOUR=864e5;
 // Catégories : [clé, nom, dessin par défaut, couleur]. Les catégories ajoutées sont enregistrées à part.
-const BASE=[['menage','Ménage','spray','menage'],['vaisselle','Vaisselle','plat','vaisselle'],['lessive','Lessive','liq','lessive'],['hygiene','Hygiène','gel','hygiene'],['bebe','Bébé','lait','bebe'],['lait','Lait','brique','lait'],['eau','Eaux','eau','eau']];
+const BASE=[['menage','Ménage','spray','menage'],['vaisselle','Vaisselle','plat','vaisselle'],['lessive','Lessive','liq','lessive'],['hygiene','Hygiène','gel','hygiene'],['bebe','Bébé','lait','bebe'],['boisson','Boissons','eau','boisson']];
 const COUL=[['c1','Vert d’eau'],['c2','Corail'],['c3','Sable'],['c4','Tilleul'],['c5','Turquoise']];
 const json=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const propresCats=a=>(Array.isArray(a)?a:[]).filter(c=>c&&/^x[a-z0-9]+$/.test(c.k)&&c.n).map(c=>({k:c.k,n:String(c.n).slice(0,18),c:COUL.some(x=>x[0]==c.c)?c.c:'c1'}));
 let perso=propresCats(json(CLEC));
 const cats=()=>[...BASE,...perso.map(c=>[c.k,c.n,'spray',c.c])];
+// Lait et Eaux ont été deux catégories à part avant d'être réunies dans Boissons
+const ANCIENNES={lait:'boisson',eau:'boisson'};
 const laCat=k=>cats().find(c=>c[0]==k)||BASE[0];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt()};`);
 const norm=s=>String(s??'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/œ/g,'oe');
@@ -22,13 +24,13 @@ const chip=(k,n,on)=>`<button type="button" class="chip ${laCat(k)[3]}" data-c="
 // s : minimum à garder ; j : durée choisie en jours, 0 pour la calculer ; t : date de départ de cette durée ;
 // o : début du produit en cours, 0 si inconnu ; h : produits finis, [date, durée ou -1 si inconnue]
 const borne=(v,max=999)=>Math.min(max,Math.max(0,Math.round(+v)||0));
-const propre=x=>({id:String(x.id||nid()),code:String(x.code||'').replace(/\D/g,''),nom:String(x.nom||'').slice(0,90),det:String(x.det||'').slice(0,30),cat:laCat(x.cat)[0],des:Object.hasOwn(DESSINS,x.des)?x.des:'spray',n:borne(x.n),
+const propre=x=>({id:String(x.id||nid()),code:String(x.code||'').replace(/\D/g,''),nom:String(x.nom||'').slice(0,90),det:String(x.det||'').slice(0,30),cat:laCat(ANCIENNES[x.cat]||x.cat)[0],des:Object.hasOwn(DESSINS,x.des)?x.des:'spray',n:borne(x.n),
 im:okPhoto(x.im)?x.im:x.im===''?'':null,nd:!!x.nd,
 s:x.s==null?1:borne(x.s,99),j:borne(x.j),t:+x.t||Date.now(),o:+x.o||0,h:(Array.isArray(x.h)?x.h:[]).filter(v=>Array.isArray(v)&&v.every(Number.isFinite)&&v.length==2).slice(-20)});
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const nets=a=>(Array.isArray(a)?a:[]).filter(x=>x&&x.nom).map(propre);
-// Une catégorie « Lait » ou « Eau » déjà créée à la main rejoint celle de l'app
-const rejoindre=a=>{for(const c of[...perso]){const m={lait:'lait',laits:'lait',eau:'eau',eaux:'eau'}[norm(c.n).trim()];if(m){perso=perso.filter(x=>x!=c);a=a.map(x=>x?.cat==c.k?{...x,cat:m}:x)}}return a};
+// Une catégorie « Boissons » déjà créée à la main rejoint celle de l'app
+const rejoindre=a=>{for(const c of[...perso]){if(/^boissons?$/.test(norm(c.n).trim())){perso=perso.filter(x=>x!=c);a=a.map(x=>x?.cat==c.k?{...x,cat:'boisson'}:x)}}return a};
 const charger=a=>nets(rejoindre(Array.isArray(a)?a:[]));
 let items=charger(json(CLE)),cat='';
 const garder=()=>{try{localStorage.setItem(CLE,JSON.stringify(items));localStorage.setItem(CLEC,JSON.stringify(perso))}catch{dire('Impossible d’enregistrer sur ce téléphone.')}};
@@ -122,8 +124,8 @@ const REGLES=[[/\bcouches?\b|couches.culottes|diaper|nappies|pampers/,'bebe','co
 [/adoucissant|assouplissant|softener/,'lessive','adou'],[/detachant|stain/,'lessive','tache'],[/lessive|laundry|detergent|linge/,'lessive','liq'],
 [/\bbebes?\b|\bbaby\b|liniment/,'bebe','gel'],[/shampo|apres.shampo/,'hygiene','sham'],[/savon|soap/,'hygiene','savon'],[/douche|shower|dentifrice|toothpaste|deodorant|bain|\bcremes?\b|beaute|rasage|corps|corporel|micellaire|demaquill|eau de toilette/,'hygiene','gel'],
 [/\bwc\b|toilet|canard/,'menage','wc'],[/\bsols?\b|floor|javel|bleach|vinaigre/,'menage','sol']];
-const LIQUIDES=[[/\blaits?\b|\bmilks?\b/,'lait','brique'],[/\beaux?\b|\bwaters?\b/,'eau','eau']];
-const deviner=(t,type)=>{const s=norm(t).replace(/[-_:]/g,' '),r=(type=='food'&&[...REGLES.slice(0,4),...LIQUIDES].find(r=>r[0].test(s)))||REGLES.find(r=>r[0].test(s))||(type!='beauty'&&type!='product'&&LIQUIDES.find(r=>r[0].test(s)));return r?{cat:r[1],des:r[2]}:type=='beauty'?{cat:'hygiene',des:'gel'}:{cat:'menage',des:'spray'}};
+const LIQUIDES=[[/\blaits?\b|\bmilks?\b/,'boisson','brique'],[/\beaux?\b|\bwaters?\b/,'boisson','eau'],[/boisson|beverage|\bjus\b|juice|soda|\bsirop|syrup|limonade|lemonade/,'boisson','eau']];
+const deviner=(t,type)=>{const s=norm(t).replace(/[-_:]/g,' ').replace(/plant based foods and beverages/g,''),r=(type=='food'&&[...REGLES.slice(0,4),...LIQUIDES].find(r=>r[0].test(s)))||REGLES.find(r=>r[0].test(s))||(type!='beauty'&&type!='product'&&LIQUIDES.find(r=>r[0].test(s)));return r?{cat:r[1],des:r[2]}:type=='beauty'?{cat:'hygiene',des:'gel'}:{cat:'menage',des:'spray'}};
 
 // Nom du produit : bases ouvertes Open Food Facts, Open Products Facts et Open Beauty Facts
 const CHAMPS='fields=product_name,product_name_fr,generic_name_fr,brands,quantity,product_type,categories_tags,image_front_small_url&lc=fr';
