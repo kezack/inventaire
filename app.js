@@ -101,5 +101,5 @@ document.addEventListener('visibilitychange',()=>{if(!$('scan').open)return;if(d
 $('exp').onclick=()=>{const d=new Date(),j=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(items,null,1)],{type:'application/json'}));a.download=`inventaire-${j}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
 $('imp').addEventListener('change',async e=>{const p=e.target.files[0];e.target.value='';if(!p)return;try{const a=JSON.parse(await p.text());if(!Array.isArray(a))throw 0;const neuf=a.filter(x=>x&&x.nom).map(propre);if(!neuf.length)throw 0;const avant=items;items=neuf;garder();dessiner();dire(`${neuf.length} produits restaurés.`,'Annuler',()=>{items=avant;garder();dessiner()})}catch{dire('Ce fichier n’est pas une copie de l’inventaire.')}});
 addEventListener('storage',e=>{if(e.key==CLE){items=lire();dessiner()}});
-$('hero').innerHTML=art('spray',74)+art('gel',62)+art('plat',70);dessiner();
+$('hero').innerHTML=art('spray',60)+art('gel',50)+art('plat',57);dessiner();
 }
