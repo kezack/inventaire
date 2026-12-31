@@ -32,7 +32,7 @@ const nets=a=>(Array.isArray(a)?a:[]).filter(x=>x&&x.nom).map(propre);
 // Une catégorie « Boissons » déjà créée à la main rejoint celle de l'app
 const rejoindre=a=>{for(const c of[...perso]){if(/^boissons?$/.test(norm(c.n).trim())){perso=perso.filter(x=>x!=c);a=a.map(x=>x?.cat==c.k?{...x,cat:'boisson'}:x)}}return a};
 const charger=a=>nets(rejoindre(Array.isArray(a)?a:[]));
-let items=charger(json(CLE)),cat='';
+let items=charger(json(CLE)).filter(x=>x.n||x.s),cat='';
 const garder=()=>{try{localStorage.setItem(CLE,JSON.stringify(items));localStorage.setItem(CLEC,JSON.stringify(perso))}catch{dire('Impossible d’enregistrer sur ce téléphone.')}};
 
 // Quantités : chaque « moins » note combien de temps le produit a duré.
@@ -60,10 +60,10 @@ const pasDe=(x,d)=>`<button type="button" data-d="${d}" aria-label="Un de ${d<0?
 const etapes=x=>`<div class="step">${pasDe(x,-1)}<span class="n">${x.n}</span>${pasDe(x,1)}</div>`;
 const dessiner=()=>{
 const mots=norm($('q').value).split(/\s+/).filter(Boolean),ordre=k=>cats().findIndex(c=>c[0]==k);
-const vus=items.filter(x=>(!cat||(cat=='rach'?racheter(x):x.cat==cat))&&mots.every(m=>(norm(x.nom+' '+x.det+' '+laCat(x.cat)[1])+' '+x.code).includes(m))).sort((a,b)=>ordre(a.cat)-ordre(b.cat)||a.nom.localeCompare(b.nom,'fr'));
+const vus=items.filter(x=>(!cat||(cat=='rach'?racheter(x):x.cat==cat))&&(x.n||cat=='rach'||mots.length)&&mots.every(m=>(norm(x.nom+' '+x.det+' '+laCat(x.cat)[1])+' '+x.code).includes(m))).sort((a,b)=>ordre(a.cat)-ordre(b.cat)||a.nom.localeCompare(b.nom,'fr'));
 puces();
 $('list').innerHTML=vus.map(x=>`<li class="${laCat(x.cat)[3]}${x.n?'':' zero'}" data-id="${esc(x.id)}"><button type="button" class="voir" aria-label="Modifier ${esc(x.nom)}"><span>${vue(x,40)}</span><span class="txt"><span class="nom">${esc(x.nom)}</span><span class="det">${detail(x)}</span></span></button>${etapes(x)}</li>`).join('');
-$('empty').hidden=items.length>0||!!cat;$('none').hidden=vus.length>0||!$('empty').hidden;$('none').firstChild.textContent=cat=='rach'&&!mots.length?'Rien à racheter pour l’instant.':'Aucun produit trouvé.';$('modcat').hidden=!perso.some(c=>c.k==cat)};
+$('empty').hidden=items.length>0||!!cat;$('none').hidden=vus.length>0||!$('empty').hidden;$('none').firstChild.textContent=cat=='rach'&&!mots.length?'Rien à racheter pour l’instant.':!cat&&!mots.length?'Tout est fini. Regarde dans « À racheter ».':'Aucun produit trouvé.';$('modcat').hidden=!perso.some(c=>c.k==cat)};
 $('q').addEventListener('input',dessiner);
 $('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.c;if(k=='neuf'){ouvrirCat();return}cat=cat==k?'':k;dessiner();$('chips').querySelector(`[data-c="${k}"]`).focus()});
 // La ligne reste en place même si le produit n'est plus à racheter, pour ne pas décaler le doigt
@@ -91,11 +91,15 @@ const rendre=()=>{$('ff').className=laCat(f.cat)[3];$('fs').textContent=f.s;$('a
 const v=$('fdes').firstElementChild;v.hidden=!f.im;if(f.im)v.innerHTML=vue({...f,nd:false},44);[...$('fdes').children].forEach(b=>b.setAttribute('aria-pressed',b.dataset.k=='photo'?!!f.im&&!f.nd:b.dataset.k==f.des&&(!f.im||f.nd)))};
 $('fdes').innerHTML='<button type="button" data-k="photo" aria-label="Photo"></button>'+Object.entries(DESSINS).map(([k,[n]])=>`<button type="button" data-k="${k}" aria-label="${n}">${art(k,44)}</button>`).join('');
 const haut=()=>{const t=$('fnom');t.style.height='auto';t.style.height=t.scrollHeight+4+'px'};
+// À 0, « Enregistrer » enlève le produit. S'il était déjà à 0, il attend dans « À racheter » : il s'enlève quand le minimum passe à 0.
+let depart=null;
+const enleve=()=>depart!=null&&!f.n&&(depart>0||!f.s);
+const bouton=()=>{$('ok').textContent=enleve()?'Supprimer':f.bouton;$('aide').textContent=enleve()?'À 0, le produit est supprimé de l’inventaire.':depart===0&&!f.n?'Mets le minimum à 0 pour le supprimer.':''};
 const DUREES=[[0,'Calcul auto'],[7,'1 semaine'],[14,'2 semaines'],[21,'3 semaines'],[30,'1 mois'],[45,'6 semaines'],[60,'2 mois'],[90,'3 mois'],[180,'6 mois'],[365,'1 an']];
 $('fj').innerHTML=DUREES.map(([v,n])=>`<option value="${v}">${n}</option>`).join('');
 const dureeInfo=()=>{const a=appris(f);$('appris').textContent=+$('fj').value?'':a?`D’après tes habitudes, un produit dure environ ${duree(a.m)}.`:'L’app l’apprendra après quelques produits finis.'};
 $('fj').addEventListener('change',dureeInfo);
-const ouvrir=(x,info,bouton,manque)=>{f=propre(x);x=f;f.libre=!!manque;$('fj').value=DUREES.some(d=>d[0]==f.j)?f.j:0;dureeInfo();$('fnom').value=x.nom;$('fdet').value=x.det;$('fnom').classList.remove('err');$('info').textContent=info;$('info').className=manque?'non':'';$('ok').textContent=bouton;$('suppr').hidden=!items.some(i=>i.id==x.id);rendre();if(!$('fiche').open)$('fiche').showModal();haut();$('fiche').scrollTop=0;
+const ouvrir=(x,info,action,manque)=>{f=propre(x);x=f;f.libre=!!manque;$('fj').value=DUREES.some(d=>d[0]==f.j)?f.j:0;dureeInfo();$('fnom').value=x.nom;$('fdet').value=x.det;$('fnom').classList.remove('err');$('info').textContent=info;$('info').className=manque?'non':'';f.bouton=action;depart=items.find(i=>i.id==x.id)?.n??null;bouton();rendre();if(!$('fiche').open)$('fiche').showModal();haut();$('fiche').scrollTop=0;
 if(manque)$('fnom').focus();else document.activeElement?.blur();$('fdes').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'center'})};
 $('fcats').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;if(b.dataset.c=='neuf'){ouvrirCat(null,true);return}const avant=laCat(f.cat);f.cat=b.dataset.c;f.libre=false;if(f.des==avant[2])f.des=laCat(f.cat)[2];rendre();$('fcats').querySelector(`[data-c="${f.cat}"]`).focus()});
 $('fdes').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b)return;if(b.dataset.k=='photo')f.nd=false;else{f.des=b.dataset.k;f.nd=true;f.libre=false}rendre()});
@@ -105,17 +109,17 @@ try{const i=new Image();i.src=u;await i.decode();const c=document.createElement(
 if(!okPhoto(d))throw 0;pour.im=d;pour.nd=false;if(f==pour&&$('fiche').open)rendre()}catch{$('info').className='non';$('info').textContent='Cette photo ne se lit pas.'}finally{URL.revokeObjectURL(u)}});
 $('fnom').addEventListener('input',()=>{haut();$('fnom').classList.remove('err');if(f.libre){Object.assign(f,deviner($('fnom').value));rendre()}});
 $('fnom').addEventListener('keydown',e=>{if(e.key=='Enter'){e.preventDefault();e.target.blur()}});
-const pas=d=>()=>{f.n=Math.min(999,Math.max(0,f.n+d));$('fn').textContent=f.n};
-const pasS=d=>()=>{f.s=borne(f.s+d,99);$('fs').textContent=f.s};$('smoins').onclick=pasS(-1);$('spl').onclick=pasS(1);
+const pas=d=>()=>{f.n=Math.min(999,Math.max(0,f.n+d));$('fn').textContent=f.n;bouton()};
+const pasS=d=>()=>{f.s=borne(f.s+d,99);$('fs').textContent=f.s;bouton()};$('smoins').onclick=pasS(-1);$('spl').onclick=pasS(1);
 $('moins').onclick=pas(-1);$('pl').onclick=pas(1);
-$('ff').addEventListener('submit',e=>{e.preventDefault();const nom=$('fnom').value.replace(/\s+/g,' ').trim();
+$('ff').addEventListener('submit',e=>{e.preventDefault();if(enleve()){supprimer();return}const nom=$('fnom').value.replace(/\s+/g,' ').trim();
 if(!nom){$('fnom').classList.add('err');$('info').className='non';$('info').textContent='Donne un nom au produit.';$('fnom').focus();return}
 const j=+$('fj').value,i=items.findIndex(y=>y.id==f.id),vieux=items[i];
 // La quantité passe par bouge() pour que les produits finis comptent dans l'estimation
 const x=propre({...f,...(vieux?{n:vieux.n,o:vieux.o,h:vieux.h}:{}),nom,det:$('fdet').value.trim(),j,t:j!=f.j?Date.now():f.t});
 if(vieux){bouge(x,f.n-vieux.n);items[i]=x}else items.push(x);
 garder();$('q').value='';cat='';if($('scan').open)montrer(x,'Ajouté');$('fiche').close();dessiner();if(!$('scan').open)dire(vieux?`${x.nom} enregistré.`:`${x.nom} ajouté.`);navigator.storage?.persist?.().catch(()=>{})});
-$('suppr').onclick=()=>{const x=items.find(i=>i.id==f.id);items=items.filter(i=>i!=x);garder();$('fiche').close();dessiner();dire(`${x.nom} supprimé.`,'Annuler',()=>{items.push(x);garder();dessiner()})};
+const supprimer=()=>{const x=items.find(i=>i.id==f.id);items=items.filter(i=>i!=x);garder();$('fiche').close();dessiner();dire(`${x.nom} supprimé.`,'Annuler',()=>{items.push(x);garder();dessiner()})};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-close]');if(b)$(b.dataset.close).close()});
 
 // Catégorie et dessin d'après les mots du produit
