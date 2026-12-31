@@ -13,6 +13,7 @@
 <main class="in">
 <label class="search"><svg class="i"><use href="#loupe"/></svg><input id="q" type="search" aria-label="Chercher un produit" placeholder="Chercher un produit" autocomplete="off" enterkeyhint="search"></label>
 <div id="chips" role="group" aria-label="Catégories"></div>
+<button id="modcat" class="lien" type="button" hidden>Modifier cette catégorie</button>
 <ul id="list"></ul>
 <div id="empty" hidden><h2>Ton inventaire est vide</h2><p>Touche le bouton plus et vise le code-barres d’un produit.</p></div>
 <div id="none" hidden><p>Aucun produit trouvé.</p></div>
@@ -21,17 +22,22 @@
 <button id="plus" type="button" aria-label="Scanner un produit"><svg class="i"><use href="#p"/></svg></button>
 <div id="toast" role="status"></div>
 
-<dialog id="scan" aria-labelledby="ts"><div class="bar"><h2 id="ts" tabindex="-1" autofocus>Vise le code-barres</h2><button class="x" data-close="scan" type="button" aria-label="Fermer le scan"><svg class="i"><use href="#x"/></svg></button></div>
+<dialog id="scan" aria-labelledby="ts"><div class="bar"><h2 id="ts" tabindex="-1" autofocus></h2><button class="fini" data-close="scan" type="button">Terminé</button></div>
+<div class="modes" role="group" aria-label="Type de scan"><button type="button" data-m="1"><svg class="i"><use href="#p"/></svg>Je range</button><button type="button" data-m="-1"><svg class="i"><use href="#m"/></svg>C’est fini</button></div>
 <div class="cam"><video id="v" playsinline muted></video><div class="cadre"><i></i><i></i><i></i><i></i><b></b></div><p id="etat" role="status"></p></div>
-<div class="alt"><form id="fcode"><input id="code" inputmode="numeric" autocomplete="off" aria-label="Taper le code-barres" placeholder="Taper le code" maxlength="14"><button type="submit">Chercher</button></form>
+<div class="alt"><div id="dernier" hidden></div><form id="fcode"><input id="code" inputmode="numeric" autocomplete="off" aria-label="Taper le code-barres" placeholder="Taper le code" maxlength="14"><button type="submit">Chercher</button></form>
 <div class="row"><label class="lien" for="photo">Photo du code</label><input id="photo" type="file" accept="image/*" capture="environment"><button class="lien" id="sans" type="button">Sans code-barres</button></div></div></dialog>
 
 <dialog id="fiche" aria-labelledby="fnom"><form id="ff" novalidate>
-<div class="tete"><div id="apercu"></div><div><p id="info" role="status"></p><label for="fnom">Nom du produit</label><textarea id="fnom" rows="2" maxlength="90" enterkeyhint="done"></textarea><input id="fdet" maxlength="30" aria-label="Contenance" placeholder="Contenance (750 ml)" autocomplete="off"></div></div>
+<div class="tete"><div><div id="apercu"></div><input id="fphoto" type="file" accept="image/*" capture="environment"><label class="lien" for="fphoto" id="tphoto"></label></div><div><p id="info" role="status"></p><label for="fnom">Nom du produit</label><textarea id="fnom" rows="2" maxlength="90" enterkeyhint="done"></textarea><input id="fdet" maxlength="30" aria-label="Contenance" placeholder="Contenance (750 ml)" autocomplete="off"></div></div>
 <div id="fcats" role="group" aria-label="Catégorie"></div>
 <div id="fdes" role="group" aria-label="Dessin"></div>
-<div class="nb"><span>J’en ai</span><div class="step"><button type="button" id="moins" aria-label="Un de moins"><svg class="i"><use href="#m"/></svg></button><output id="fn"></output><button type="button" id="pl" aria-label="Un de plus"><svg class="i"><use href="#p"/></svg></button></div></div>
+<div class="nb"><span>J’en ai</span><div class="step"><button type="button" id="moins" aria-label="J’en ai : un de moins"><svg class="i"><use href="#m"/></svg></button><output id="fn"></output><button type="button" id="pl" aria-label="J’en ai : un de plus"><svg class="i"><use href="#p"/></svg></button></div></div>
+<div class="regl"><div><span>Toujours en garder au moins</span><div class="step"><button type="button" id="smoins" aria-label="Minimum : un de moins"><svg class="i"><use href="#m"/></svg></button><output id="fs"></output><button type="button" id="spl" aria-label="Minimum : un de plus"><svg class="i"><use href="#p"/></svg></button></div></div>
+<div><label for="fj">Un produit dure environ</label><select id="fj"></select></div><p id="appris"></p></div>
 <button class="btn" type="submit" id="ok"></button><div class="row"><button class="lien" type="button" data-close="fiche">Annuler</button><button class="lien" type="button" id="suppr">Supprimer</button></div></form></dialog>
+
+<dialog id="dcat" aria-labelledby="tcat"><form id="fcat" novalidate><h2 id="tcat" tabindex="-1"></h2><label for="ncat">Nom de la catégorie</label><input id="ncat" maxlength="18" autocomplete="off" enterkeyhint="done"><p id="ecat" role="status"></p><div id="coul" role="group" aria-label="Couleur"></div><button class="btn" type="submit">Enregistrer</button><div class="row"><button class="lien" type="button" data-close="dcat">Annuler</button><button class="lien" type="button" id="scat">Supprimer</button></div></form></dialog>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="p" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol><symbol id="m" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="loupe" viewBox="0 0 24 24"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13M15.500 15.500L21 21"/></symbol></svg>
 <script src="dessins.js"></script><script src="scan/lecteur.js"></script><script src="app.js"></script>
