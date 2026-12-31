@@ -1,7 +1,7 @@
 {
 const $=i=>document.getElementById(i),CLE='inventaire-maison-v1',CLEC='inventaire-maison-categories',JOUR=864e5;
 // Catégories : [clé, nom, dessin par défaut, couleur]. Les catégories ajoutées sont enregistrées à part.
-const BASE=[['menage','Ménage','spray','menage'],['vaisselle','Vaisselle','plat','vaisselle'],['lessive','Lessive','liq','lessive'],['hygiene','Hygiène','gel','hygiene'],['bebe','Bébé','lait','bebe']];
+const BASE=[['menage','Ménage','spray','menage'],['vaisselle','Vaisselle','plat','vaisselle'],['lessive','Lessive','liq','lessive'],['hygiene','Hygiène','gel','hygiene'],['bebe','Bébé','lait','bebe'],['lait','Lait','brique','lait'],['eau','Eaux','eau','eau']];
 const COUL=[['c1','Vert d’eau'],['c2','Corail'],['c3','Sable'],['c4','Tilleul'],['c5','Turquoise']];
 const json=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}};
 const propresCats=a=>(Array.isArray(a)?a:[]).filter(c=>c&&/^x[a-z0-9]+$/.test(c.k)&&c.n).map(c=>({k:c.k,n:String(c.n).slice(0,18),c:COUL.some(x=>x[0]==c.c)?c.c:'c1'}));
@@ -27,7 +27,10 @@ im:okPhoto(x.im)?x.im:x.im===''?'':null,nd:!!x.nd,
 s:x.s==null?1:borne(x.s,99),j:borne(x.j),t:+x.t||Date.now(),o:+x.o||0,h:(Array.isArray(x.h)?x.h:[]).filter(v=>Array.isArray(v)&&v.every(Number.isFinite)&&v.length==2).slice(-20)});
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const nets=a=>(Array.isArray(a)?a:[]).filter(x=>x&&x.nom).map(propre);
-let items=nets(json(CLE)),cat='';
+// Une catégorie « Lait » ou « Eau » déjà créée à la main rejoint celle de l'app
+const rejoindre=a=>{for(const c of[...perso]){const m={lait:'lait',laits:'lait',eau:'eau',eaux:'eau'}[norm(c.n).trim()];if(m){perso=perso.filter(x=>x!=c);a=a.map(x=>x?.cat==c.k?{...x,cat:m}:x)}}return a};
+const charger=a=>nets(rejoindre(Array.isArray(a)?a:[]));
+let items=charger(json(CLE)),cat='';
 const garder=()=>{try{localStorage.setItem(CLE,JSON.stringify(items));localStorage.setItem(CLEC,JSON.stringify(perso))}catch{dire('Impossible d’enregistrer sur ce téléphone.')}};
 
 // Quantités : chaque « moins » note combien de temps le produit a duré.
@@ -117,10 +120,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-close]');i
 const REGLES=[[/\bcouches?\b|couches.culottes|diaper|nappies|pampers/,'bebe','couche'],[/(lingette|wipes?).*(bebe|baby)|(bebe|baby).*(lingette|wipes?)/,'bebe','lingette'],[/lingette|\bwipes?\b/,'menage','lingette'],[/infantile|infant|nourrisson|lait.*(croissance|bebe|\bage\b)|baby.milk|(1er|2e|2eme|3e|3eme) age/,'bebe','lait'],
 [/eponge|sponge/,'vaisselle','eponge'],[/(tablette|pastille|capsule|tablet).*(vaisselle|dish)|lave.?vaisselle|dishwasher/,'vaisselle','tab'],[/vaisselle|dishwash|washing.up/,'vaisselle','plat'],
 [/adoucissant|assouplissant|softener/,'lessive','adou'],[/detachant|stain/,'lessive','tache'],[/lessive|laundry|detergent|linge/,'lessive','liq'],
-[/\bbebes?\b|\bbaby\b|liniment/,'bebe','gel'],[/shampo|apres.shampo/,'hygiene','sham'],[/savon|soap/,'hygiene','savon'],[/douche|shower|dentifrice|toothpaste|deodorant|bain|creme|beaute|rasage|corps|corporel|micellaire|demaquill|eau de toilette/,'hygiene','gel'],
+[/\bbebes?\b|\bbaby\b|liniment/,'bebe','gel'],[/shampo|apres.shampo/,'hygiene','sham'],[/savon|soap/,'hygiene','savon'],[/douche|shower|dentifrice|toothpaste|deodorant|bain|\bcremes?\b|beaute|rasage|corps|corporel|micellaire|demaquill|eau de toilette/,'hygiene','gel'],
 [/\bwc\b|toilet|canard/,'menage','wc'],[/\bsols?\b|floor|javel|bleach|vinaigre/,'menage','sol']];
-const LIQUIDES=[[/\blaits?\b|\bmilks?\b/,'bebe','lait'],[/\beaux?\b|\bwaters?\b/,'bebe','eau']];
-const deviner=(t,type)=>{const s=norm(t).replace(/[-_:]/g,' '),r=REGLES.find(r=>r[0].test(s))||(type!='beauty'&&type!='product'&&LIQUIDES.find(r=>r[0].test(s)));return r?{cat:r[1],des:r[2]}:type=='beauty'?{cat:'hygiene',des:'gel'}:{cat:'menage',des:'spray'}};
+const LIQUIDES=[[/\blaits?\b|\bmilks?\b/,'lait','brique'],[/\beaux?\b|\bwaters?\b/,'eau','eau']];
+const deviner=(t,type)=>{const s=norm(t).replace(/[-_:]/g,' '),r=(type=='food'&&[...REGLES.slice(0,4),...LIQUIDES].find(r=>r[0].test(s)))||REGLES.find(r=>r[0].test(s))||(type!='beauty'&&type!='product'&&LIQUIDES.find(r=>r[0].test(s)));return r?{cat:r[1],des:r[2]}:type=='beauty'?{cat:'hygiene',des:'gel'}:{cat:'menage',des:'spray'}};
 
 // Nom du produit : bases ouvertes Open Food Facts, Open Products Facts et Open Beauty Facts
 const CHAMPS='fields=product_name,product_name_fr,generic_name_fr,brands,quantity,product_type,categories_tags,image_front_small_url&lc=fr';
@@ -173,8 +176,8 @@ document.addEventListener('visibilitychange',()=>{if(!$('scan').open)return;if(d
 $('exp').onclick=()=>{const d=new Date(),j=[d.getFullYear(),d.getMonth()+1,d.getDate()].map(n=>String(n).padStart(2,'0')).join('-'),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({version:2,categories:perso,produits:items},null,1)],{type:'application/json'}));a.download=`inventaire-${j}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)};
 $('imp').addEventListener('change',async e=>{const p=e.target.files[0];e.target.value='';if(!p)return;try{const a=JSON.parse(await p.text()),avant=items,avantC=perso,neufC=Array.isArray(a)?perso:propresCats(a?.categories);
 // Les premières copies étaient une simple liste de produits
-perso=neufC;const neuf=nets(Array.isArray(a)?a:a?.produits);if(!neuf.length){perso=avantC;throw 0}items=neuf;cat='';garder();dessiner();dire(`${neuf.length} produits restaurés.`,'Annuler',()=>{items=avant;perso=avantC;cat='';garder();dessiner()})}catch{dire('Ce fichier n’est pas une copie de l’inventaire.')}});
-addEventListener('storage',e=>{if(e.key==CLE||e.key==CLEC){perso=propresCats(json(CLEC));items=nets(json(CLE));dessiner()}});
+perso=neufC;const neuf=charger(Array.isArray(a)?a:a?.produits);if(!neuf.length){perso=avantC;throw 0}items=neuf;cat='';garder();dessiner();dire(`${neuf.length} produits restaurés.`,'Annuler',()=>{items=avant;perso=avantC;cat='';garder();dessiner()})}catch{dire('Ce fichier n’est pas une copie de l’inventaire.')}});
+addEventListener('storage',e=>{if(e.key==CLE||e.key==CLEC){perso=propresCats(json(CLEC));items=charger(json(CLE));dessiner()}});
 $('hero').innerHTML=art('spray',60)+art('gel',50)+art('plat',57);dessiner();
 // Photos des produits enregistrés avant que l'app sache les chercher, ou ajoutés sans connexion
 (async()=>{for(const {id} of items.filter(x=>x.code&&x.im==null)){const x=items.find(x=>x.id==id);if(!x)continue;const p=await chercher(x.code);if(p=='panne')return;const y=items.find(x=>x.id==id);if(y&&y.im==null){y.im=p?.im||'';garder();const c=$('list').querySelector(`[data-id="${CSS.escape(id)}"] .voir>span`);if(c)c.innerHTML=vue(y,40)}await new Promise(r=>setTimeout(r,1000))}})();
