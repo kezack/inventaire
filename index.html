@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Inventaire maison</title>
+<meta name="robots" content="noindex">
+<meta name="description" content="Inventaire des produits de la maison, avec scan des codes-barres.">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Inventaire">
+<meta name="theme-color" content="#f9a9ba" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#7c2540" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="stylesheet" href="fonts/fonts.css"><link rel="stylesheet" href="style.css">
+</head><body>
+<header class="top"><div class="in"><h1>Inventaire<br>maison</h1><div id="hero" aria-hidden="true"></div></div></header>
+<main class="in">
+<label class="search"><svg class="i"><use href="#loupe"/></svg><input id="q" type="search" aria-label="Chercher un produit" placeholder="Chercher un produit" autocomplete="off" enterkeyhint="search"></label>
+<div id="chips" role="group" aria-label="Catégories"></div>
+<ul id="list"></ul>
+<div id="empty" hidden><h2>Ton inventaire est vide</h2><p>Touche le bouton plus et vise le code-barres d’un produit.</p></div>
+<div id="none" hidden><p>Aucun produit trouvé.</p></div>
+<details id="copie"><summary>Sauvegarde</summary><p>Ton inventaire est enregistré sur ce téléphone seulement. Garde une copie de temps en temps.</p><div class="row"><button id="exp" class="btn2" type="button">Enregistrer une copie</button><label class="btn2" for="imp">Restaurer une copie</label><input id="imp" type="file" accept="application/json,.json"></div></details>
+</main>
+<button id="plus" type="button" aria-label="Scanner un produit"><svg class="i"><use href="#p"/></svg></button>
+<div id="toast" role="status"></div>
+
+<dialog id="scan" aria-labelledby="ts"><div class="bar"><h2 id="ts" tabindex="-1" autofocus>Vise le code-barres</h2><button class="x" data-close="scan" type="button" aria-label="Fermer le scan"><svg class="i"><use href="#x"/></svg></button></div>
+<div class="cam"><video id="v" playsinline muted></video><div class="cadre"><i></i><i></i><i></i><i></i><b></b></div><p id="etat" role="status"></p></div>
+<div class="alt"><form id="fcode"><input id="code" inputmode="numeric" autocomplete="off" aria-label="Taper le code-barres" placeholder="Taper le code" maxlength="14"><button type="submit">Chercher</button></form>
+<div class="row"><label class="lien" for="photo">Photo du code</label><input id="photo" type="file" accept="image/*" capture="environment"><button class="lien" id="sans" type="button">Sans code-barres</button></div></div></dialog>
+
+<dialog id="fiche" aria-labelledby="fnom"><form id="ff" novalidate>
+<div class="tete"><div id="apercu"></div><div><p id="info" role="status"></p><label for="fnom">Nom du produit</label><textarea id="fnom" rows="2" maxlength="90" enterkeyhint="done"></textarea><input id="fdet" maxlength="30" aria-label="Contenance" placeholder="Contenance (750 ml)" autocomplete="off"></div></div>
+<div id="fcats" role="group" aria-label="Catégorie"></div>
+<div id="fdes" role="group" aria-label="Dessin"></div>
+<div class="nb"><span>J’en ai</span><div class="step"><button type="button" id="moins" aria-label="Un de moins"><svg class="i"><use href="#m"/></svg></button><output id="fn"></output><button type="button" id="pl" aria-label="Un de plus"><svg class="i"><use href="#p"/></svg></button></div></div>
+<button class="btn" type="submit" id="ok"></button><div class="row"><button class="lien" type="button" data-close="fiche">Annuler</button><button class="lien" type="button" id="suppr">Supprimer</button></div></form></dialog>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="p" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol><symbol id="m" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol><symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="loupe" viewBox="0 0 24 24"><path d="M10.500 4a6.500 6.500 0 1 0 0 13 6.500 6.500 0 0 0 0-13M15.500 15.500L21 21"/></symbol></svg>
+<script src="dessins.js"></script><script src="scan/lecteur.js"></script><script src="app.js"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js')</script></body></html>
