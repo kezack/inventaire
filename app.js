@@ -60,9 +60,9 @@ const deviner=(t,type)=>{const s=norm(t).replace(/[-_:]/g,' '),r=REGLES.find(r=>
 // Nom du produit : bases ouvertes Open Food Facts, Open Products Facts et Open Beauty Facts
 const CHAMPS='fields=product_name,product_name_fr,generic_name_fr,brands,quantity,product_type,categories_tags&lc=fr';
 const demander=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(8000)});if(r.status==404)return null;if(!r.ok)throw Error(r.status);const p=(await r.json()).product;
-const nom=p&&(p.product_name_fr||p.product_name||p.generic_name_fr);if(!nom&&!p?.brands)return null;
-const marque=String([].concat(p.brands||[])[0]||'').split(',')[0].trim(),base=nom||marque;
-return{nom:marque&&!norm(base).includes(norm(marque))?`${base} ${marque}`:base,det:p.quantity||'',...deviner(`${base} ${(p.categories_tags||[]).join(' ')}`,p.product_type)}};
+const nom=p&&(p.product_name_fr||p.product_name||p.generic_name_fr);
+const marque=String([].concat(p.brands||[])[0]||'').split(',')[0].replace(/^(none|unknown|inconnu)$/i,'').trim(),base=nom||marque;if(!base)return null;
+return{nom:marque&&!norm(base).includes(norm(marque))?`${base} ${marque}`:base,det:(p.quantity||'').replace(/\s+e\s*$|\s*℮/i,''),...deviner(`${base} ${(p.categories_tags||[]).join(' ')}`,p.product_type)}};
 const chercher=async code=>{let panne=0;for(const u of[`https://world.openfoodfacts.org/api/v3/product/${code}?product_type=all&${CHAMPS}`,`https://world.openproductsfacts.org/api/v2/product/${code}?${CHAMPS}`,`https://world.openbeautyfacts.org/api/v2/product/${code}?${CHAMPS}`]){try{const p=await demander(u);if(p)return p}catch{panne++}}return panne==3?'panne':null};
 
 // Scan
